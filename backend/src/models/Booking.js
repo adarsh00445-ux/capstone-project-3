@@ -1,0 +1,4 @@
+import mongoose from 'mongoose';
+const schema=new mongoose.Schema({customer:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true},mechanic:{type:mongoose.Schema.Types.ObjectId,ref:'User',default:null},assignedMechanicName:{type:String,default:''},address:{type:String,required:true},registeredPhone:{type:String,required:true},alternatePhone:{type:String,default:''},problemType:{type:String,required:true},description:{type:String,default:''},latitude:{type:Number,default:null},longitude:{type:Number,default:null},status:{type:String,enum:['pending','accepted','cancelled','completed'],default:'pending'},completionOtp:{type:String,select:false},completionOtpExpiresAt:{type:Date,select:false},acceptedAt:Date,completedAt:Date},{timestamps:true});
+schema.index({status:1,createdAt:-1}); schema.index({customer:1,createdAt:-1});
+export default mongoose.model('Booking',schema);
