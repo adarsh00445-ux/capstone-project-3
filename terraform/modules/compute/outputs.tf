@@ -17,3 +17,13 @@ output "backend_ecr_repository_url" {
   description = "Backend ECR repository URL"
   value       = aws_ecr_repository.backend.repository_url
 }
+
+output "frontend_service_name" {
+  description = "Name of the frontend ECS service"
+  value       = aws_ecs_service.frontend.name
+}
+
+output "backend_service_name" {
+  description = "Name of the backend ECS service"
+  value       = aws_ecs_service.backend.name
+}

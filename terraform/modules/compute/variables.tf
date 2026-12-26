@@ -1,3 +1,4 @@
+
 variable "project_name" {
   description = "Name of the project"
   type        = string
@@ -18,8 +19,23 @@ variable "public_subnet_ids" {
   type        = list(string)
 }
 
+variable "private_subnet_ids" {
+  description = "Private subnet IDs for ECS tasks"
+  type        = list(string)
+}
+
 variable "alb_security_group_id" {
   description = "Security group attached to the ALB"
+  type        = string
+}
+
+variable "frontend_security_group_id" {
+  description = "Security group for frontend ECS tasks"
+  type        = string
+}
+
+variable "backend_security_group_id" {
+  description = "Security group for backend ECS tasks"
   type        = string
 }
 
@@ -43,29 +59,4 @@ variable "backend_container_port" {
   description = "Backend container port"
   type        = number
   default     = 5000
-}
-
-variable "frontend_ecr_repository_url" {
-  description = "Frontend ECR repository URL"
-  type        = string
-}
-
-variable "backend_ecr_repository_url" {
-  description = "Backend ECR repository URL"
-  type        = string
-}
-
-variable "private_subnet_ids" {
-  description = "Private subnet IDs for ECS tasks"
-  type        = list(string)
-}
-
-variable "frontend_security_group_id" {
-  description = "Security group for frontend ECS tasks"
-  type        = string
-}
-
-variable "backend_security_group_id" {
-  description = "Security group for backend ECS tasks"
-  type        = string
 }

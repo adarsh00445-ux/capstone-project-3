@@ -1,3 +1,5 @@
+
+# Frontend ECS Task Definition
 resource "aws_ecs_task_definition" "frontend" {
   family                   = "${var.project_name}-${var.environment}-frontend"
   network_mode             = "awsvpc"
@@ -11,7 +13,7 @@ resource "aws_ecs_task_definition" "frontend" {
   container_definitions = jsonencode([
     {
       name      = "frontend"
-      image     = "${var.frontend_ecr_repository_url}:latest"
+      image     = "${aws_ecr_repository.frontend.repository_url}:latest"
       essential = true
 
       portMappings = [
@@ -23,7 +25,6 @@ resource "aws_ecs_task_definition" "frontend" {
 
       logConfiguration = {
         logDriver = "awslogs"
-
         options = {
           "awslogs-group"         = "/ecs/${var.project_name}-${var.environment}"
           "awslogs-region"        = "ap-south-1"
@@ -34,6 +35,7 @@ resource "aws_ecs_task_definition" "frontend" {
   ])
 }
 
+# Backend ECS Task Definition
 resource "aws_ecs_task_definition" "backend" {
   family                   = "${var.project_name}-${var.environment}-backend"
   network_mode             = "awsvpc"
@@ -47,7 +49,7 @@ resource "aws_ecs_task_definition" "backend" {
   container_definitions = jsonencode([
     {
       name      = "backend"
-      image     = "${var.backend_ecr_repository_url}:latest"
+      image     = "${aws_ecr_repository.backend.repository_url}:latest"
       essential = true
 
       portMappings = [
@@ -59,7 +61,6 @@ resource "aws_ecs_task_definition" "backend" {
 
       logConfiguration = {
         logDriver = "awslogs"
-
         options = {
           "awslogs-group"         = "/ecs/${var.project_name}-${var.environment}"
           "awslogs-region"        = "ap-south-1"
