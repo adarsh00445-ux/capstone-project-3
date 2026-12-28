@@ -56,15 +56,15 @@ resource "aws_security_group" "frontend" {
 # Backend Security Group
 resource "aws_security_group" "backend" {
   name        = "${var.project_name}-${var.environment}-backend-sg"
-  description = "Allow traffic from frontend to backend"
+  description = "Allow API traffic from Application Load Balancer"
   vpc_id      = var.vpc_id
 
   ingress {
-    description     = "Allow backend API traffic from frontend"
+    description     = "Allow backend API traffic from ALB"
     from_port       = 5000
     to_port         = 5000
     protocol        = "tcp"
-    security_groups = [aws_security_group.frontend.id]
+    security_groups = [aws_security_group.alb.id]
   }
 
   egress {
@@ -80,6 +80,7 @@ resource "aws_security_group" "backend" {
     Environment = var.environment
   }
 }
+
 
 # ECS Task Execution Role
 data "aws_iam_policy_document" "ecs_assume_role" {
