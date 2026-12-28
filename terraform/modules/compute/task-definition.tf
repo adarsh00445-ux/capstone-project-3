@@ -1,3 +1,4 @@
+
 # Frontend ECS Task Definition
 resource "aws_ecs_task_definition" "frontend" {
   family                   = "${var.project_name}-${var.environment}-frontend"
@@ -21,6 +22,18 @@ resource "aws_ecs_task_definition" "frontend" {
           protocol      = "tcp"
         }
       ]
+
+      # Frontend container health check
+      healthCheck = {
+        command = [
+          "CMD-SHELL",
+          "wget -q -T 5 -O /dev/null http://127.0.0.1/ || exit 1"
+        ]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 10
+      }
 
       logConfiguration = {
         logDriver = "awslogs"
@@ -57,6 +70,18 @@ resource "aws_ecs_task_definition" "backend" {
           protocol      = "tcp"
         }
       ]
+
+      # Backend API health check
+      healthCheck = {
+        command = [
+          "CMD-SHELL",
+          "node -e \"require('http').get('http://127.0.0.1:5000/api/health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))\""
+        ]
+        interval    = 30
+        timeout     = 10
+        retries     = 3
+        startPeriod = 30
+      }
 
       logConfiguration = {
         logDriver = "awslogs"
