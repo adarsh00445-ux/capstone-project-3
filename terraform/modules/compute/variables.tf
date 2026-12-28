@@ -1,4 +1,3 @@
-
 variable "project_name" {
   description = "Name of the project"
   type        = string
@@ -6,6 +5,11 @@ variable "project_name" {
 
 variable "environment" {
   description = "Deployment environment"
+  type        = string
+}
+
+variable "aws_region" {
+  description = "AWS region for ECS task logging"
   type        = string
 }
 

@@ -1,4 +1,3 @@
-
 # 1. NETWORKING MODULE
 module "networking" {
   source = "./modules/networking"
@@ -24,6 +23,7 @@ module "compute" {
 
   project_name = var.project_name
   environment  = var.environment
+  aws_region   = var.aws_region
 
   vpc_id             = module.networking.vpc_id
   public_subnet_ids  = module.networking.public_subnet_ids

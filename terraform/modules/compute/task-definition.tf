@@ -1,4 +1,3 @@
-
 # Frontend ECS Task Definition
 resource "aws_ecs_task_definition" "frontend" {
   family                   = "${var.project_name}-${var.environment}-frontend"
@@ -27,7 +26,7 @@ resource "aws_ecs_task_definition" "frontend" {
         logDriver = "awslogs"
         options = {
           "awslogs-group"         = "/ecs/${var.project_name}-${var.environment}"
-          "awslogs-region"        = "ap-south-1"
+          "awslogs-region"        = var.aws_region
           "awslogs-stream-prefix" = "frontend"
         }
       }
@@ -63,7 +62,7 @@ resource "aws_ecs_task_definition" "backend" {
         logDriver = "awslogs"
         options = {
           "awslogs-group"         = "/ecs/${var.project_name}-${var.environment}"
-          "awslogs-region"        = "ap-south-1"
+          "awslogs-region"        = var.aws_region
           "awslogs-stream-prefix" = "backend"
         }
       }
