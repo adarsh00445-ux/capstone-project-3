@@ -1,3 +1,4 @@
+
 variable "project_name" {
   description = "Name of the project"
   type        = string
@@ -63,4 +64,36 @@ variable "backend_container_port" {
   description = "Backend container port"
   type        = number
   default     = 5000
+}
+
+# ECS Autoscaling Configuration
+
+variable "minimum_task_count" {
+  description = "Minimum number of ECS tasks"
+  type        = number
+  default     = 2
+}
+
+variable "maximum_task_count" {
+  description = "Maximum number of ECS tasks"
+  type        = number
+  default     = 6
+}
+
+variable "cpu_target_value" {
+  description = "Target average CPU utilization percentage"
+  type        = number
+  default     = 70
+}
+
+variable "frontend_desired_count" {
+  description = "Initial desired number of frontend ECS tasks"
+  type        = number
+  default     = 2
+}
+
+variable "backend_desired_count" {
+  description = "Initial desired number of backend ECS tasks"
+  type        = number
+  default     = 2
 }

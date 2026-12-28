@@ -1,11 +1,14 @@
+
+# Frontend ECS autoscaling target
 resource "aws_appautoscaling_target" "frontend" {
-  max_capacity       = 6
-  min_capacity       = 2
+  max_capacity       = var.maximum_task_count
+  min_capacity       = var.minimum_task_count
   resource_id        = "service/${aws_ecs_cluster.main.name}/${aws_ecs_service.frontend.name}"
   scalable_dimension = "ecs:service:DesiredCount"
   service_namespace  = "ecs"
 }
 
+# Frontend CPU target tracking policy
 resource "aws_appautoscaling_policy" "frontend_cpu" {
   name               = "${var.project_name}-${var.environment}-frontend-cpu-scaling"
   policy_type        = "TargetTrackingScaling"
@@ -14,25 +17,27 @@ resource "aws_appautoscaling_policy" "frontend_cpu" {
   service_namespace  = aws_appautoscaling_target.frontend.service_namespace
 
   target_tracking_scaling_policy_configuration {
-    target_value = 70
+    target_value = var.cpu_target_value
 
     predefined_metric_specification {
       predefined_metric_type = "ECSServiceAverageCPUUtilization"
     }
 
-    scale_in_cooldown  = 60
+    scale_in_cooldown  = 120
     scale_out_cooldown = 60
   }
 }
 
+# Backend ECS autoscaling target
 resource "aws_appautoscaling_target" "backend" {
-  max_capacity       = 6
-  min_capacity       = 2
+  max_capacity       = var.maximum_task_count
+  min_capacity       = var.minimum_task_count
   resource_id        = "service/${aws_ecs_cluster.main.name}/${aws_ecs_service.backend.name}"
   scalable_dimension = "ecs:service:DesiredCount"
   service_namespace  = "ecs"
 }
 
+# Backend CPU target tracking policy
 resource "aws_appautoscaling_policy" "backend_cpu" {
   name               = "${var.project_name}-${var.environment}-backend-cpu-scaling"
   policy_type        = "TargetTrackingScaling"
@@ -41,13 +46,13 @@ resource "aws_appautoscaling_policy" "backend_cpu" {
   service_namespace  = aws_appautoscaling_target.backend.service_namespace
 
   target_tracking_scaling_policy_configuration {
-    target_value = 70
+    target_value = var.cpu_target_value
 
     predefined_metric_specification {
       predefined_metric_type = "ECSServiceAverageCPUUtilization"
     }
 
-    scale_in_cooldown  = 60
+    scale_in_cooldown  = 120
     scale_out_cooldown = 60
   }
 }
