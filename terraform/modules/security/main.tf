@@ -1,3 +1,4 @@
+
 resource "aws_security_group" "alb" {
   name        = "${var.project_name}-${var.environment}-alb-sg"
   description = "Allow HTTP traffic to Application Load Balancer"
@@ -61,8 +62,8 @@ resource "aws_security_group" "backend" {
 
   ingress {
     description     = "Allow backend API traffic from ALB"
-    from_port       = 5000
-    to_port         = 5000
+    from_port       = var.container_port
+    to_port         = var.container_port
     protocol        = "tcp"
     security_groups = [aws_security_group.alb.id]
   }
@@ -80,7 +81,6 @@ resource "aws_security_group" "backend" {
     Environment = var.environment
   }
 }
-
 
 # ECS Task Execution Role
 data "aws_iam_policy_document" "ecs_assume_role" {
