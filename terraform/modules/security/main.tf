@@ -121,3 +121,32 @@ resource "aws_iam_role" "ecs_task" {
     Environment = var.environment
   }
 }
+
+
+# Backend application secret metadata
+resource "aws_secretsmanager_secret" "backend" {
+  name        = "${var.project_name}/${var.environment}/backend"
+  description = "Vehicle Assistance backend environment secrets"
+
+  tags = {
+    Name        = "${var.project_name}-${var.environment}-backend-secret"
+    Environment = var.environment
+  }
+}
+
+# Allow ECS execution role to retrieve backend secrets
+resource "aws_iam_role_policy" "ecs_secrets_access" {
+  name = "${var.project_name}-${var.environment}-secrets-access"
+  role = aws_iam_role.ecs_execution.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = [
+        "secretsmanager:GetSecretValue"
+      ]
+      Resource = aws_secretsmanager_secret.backend.arn
+    }]
+  })
+}
