@@ -1,5 +1,7 @@
+
 resource "aws_sns_topic" "alerts" {
-  name = "${var.project_name}-${var.environment}-alerts"
+  name              = "${var.project_name}-${var.environment}-alerts"
+  kms_master_key_id = "alias/aws/sns"
 
   tags = {
     Name        = "${var.project_name}-${var.environment}-alerts"
