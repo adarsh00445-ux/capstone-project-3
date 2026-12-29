@@ -1,44 +1,30 @@
-output "vpc_id" {
-  description = "ID of the VPC"
-  value       = module.networking.vpc_id
+
+output "alb_security_group_id" {
+  description = "ALB security group ID"
+  value       = aws_security_group.alb.id
 }
 
-output "public_subnet_ids" {
-  description = "Public subnet IDs"
-  value       = module.networking.public_subnet_ids
+output "frontend_security_group_id" {
+  description = "Frontend security group ID"
+  value       = aws_security_group.frontend.id
 }
 
-output "private_subnet_ids" {
-  description = "Private subnet IDs"
-  value       = module.networking.private_subnet_ids
+output "backend_security_group_id" {
+  description = "Backend security group ID"
+  value       = aws_security_group.backend.id
 }
 
-output "ecs_cluster_name" {
-  description = "ECS cluster name"
-  value       = module.compute.ecs_cluster_name
+output "ecs_execution_role_arn" {
+  description = "ECS execution role ARN"
+  value       = aws_iam_role.ecs_execution.arn
 }
 
-output "frontend_ecr_repository_url" {
-  description = "Frontend ECR repository URL"
-  value       = module.compute.frontend_ecr_repository_url
+output "ecs_task_role_arn" {
+  description = "ECS task role ARN"
+  value       = aws_iam_role.ecs_task.arn
 }
 
-output "backend_ecr_repository_url" {
-  description = "Backend ECR repository URL"
-  value       = module.compute.backend_ecr_repository_url
-}
-
-output "frontend_service_name" {
-  description = "Frontend ECS service name"
-  value       = module.compute.frontend_service_name
-}
-
-output "backend_service_name" {
-  description = "Backend ECS service name"
-  value       = module.compute.backend_service_name
-}
-
-output "github_actions_role_arn" {
-  description = "GitHub Actions IAM role ARN"
-  value       = module.security.github_actions_role_arn
+output "backend_secret_arn" {
+  description = "Backend Secrets Manager ARN"
+  value       = aws_secretsmanager_secret.backend.arn
 }
