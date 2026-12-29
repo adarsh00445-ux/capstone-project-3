@@ -23,7 +23,6 @@ resource "aws_ecs_task_definition" "frontend" {
         }
       ]
 
-      # Frontend container health check
       healthCheck = {
         command = [
           "CMD-SHELL",
@@ -68,6 +67,61 @@ resource "aws_ecs_task_definition" "backend" {
         {
           containerPort = var.backend_container_port
           protocol      = "tcp"
+        }
+      ]
+
+      environment = [
+        {
+          name  = "PORT"
+          value = "5000"
+        }
+      ]
+
+      # Backend secrets from AWS Secrets Manager
+      secrets = [
+        {
+          name      = "MONGODB_URI"
+          valueFrom = "${var.backend_secret_arn}:MONGODB_URI::"
+        },
+        {
+          name      = "JWT_SECRET"
+          valueFrom = "${var.backend_secret_arn}:JWT_SECRET::"
+        },
+        {
+          name      = "ADMIN_NAME"
+          valueFrom = "${var.backend_secret_arn}:ADMIN_NAME::"
+        },
+        {
+          name      = "ADMIN_EMAIL"
+          valueFrom = "${var.backend_secret_arn}:ADMIN_EMAIL::"
+        },
+        {
+          name      = "ADMIN_PASSWORD"
+          valueFrom = "${var.backend_secret_arn}:ADMIN_PASSWORD::"
+        },
+        {
+          name      = "CLIENT_URL"
+          valueFrom = "${var.backend_secret_arn}:CLIENT_URL::"
+        },
+        {
+          name      = "SMTP_HOST"
+          valueFrom = "${var.backend_secret_arn}:SMTP_HOST::"
+        },
+        {
+          name      = "SMTP_PORT"
+          valueFrom = "${var.backend_secret_arn}:SMTP_PORT::"
+        },
+        {
+          name      = "SMTP_USER"
+          valueFrom = "${var.backend_secret_arn}:SMTP_USER::"
+        },
+        {
+          name      = "SMTP_PASS"
+          valueFrom = "${var.backend_secret_arn}:SMTP_PASS::"
+        },
+        {
+          name      = "SMTP_FROM"
+          valueFrom = "${var.backend_secret_arn}:SMTP_FROM::"
         }
       ]
 

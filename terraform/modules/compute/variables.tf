@@ -97,3 +97,7 @@ variable "backend_desired_count" {
   type        = number
   default     = 2
 }
+variable "backend_secret_arn" {
+  description = "ARN of backend application secrets in Secrets Manager"
+  type        = string
+}

@@ -1,0 +1,294 @@
+﻿
+name: Vehicle Assistance CI/CD
+
+on:
+  push:
+    branches:
+      - main
+      - staging
+  pull_request:
+    branches:
+      - main
+      - staging
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: vehicle-assistance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-south-1
+  PROJECT: vehicle-assistance
+  APP_ENV: ${{ github.ref_name == 'main' && 'prod' || 'staging' }}
+
+jobs:
+  terraform-check:
+    name: Terraform Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Format
+        run: terraform fmt -check -recursive
+        working-directory: terraform
+
+      - name: Terraform Initialize
+        run: terraform init -backend=false
+        working-directory: terraform
+
+      - name: Terraform Validate
+        run: terraform validate
+        working-directory: terraform
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@v6
+
+      - name: Initialize TFLint
+        run: tflint --init
+        working-directory: terraform
+
+      - name: Run TFLint
+        run: tflint --recursive
+        working-directory: terraform
+
+      - name: Terraform Security Scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: terraform
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+
+  application-check:
+    name: Application Checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Frontend Dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build Frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Install Backend Dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Check Backend Syntax
+        working-directory: backend
+        run: node --check server.js
+
+      - name: Scan Repository for Secrets
+        uses: trufflesecurity/trufflehog@v3.88.0
+        with:
+          extra_args: --only-verified
+
+  build-and-push:
+    name: Build and Push ${{ matrix.app }}
+    if: github.event_name == 'push'
+    needs:
+      - terraform-check
+      - application-check
+
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'main' && 'prod' || 'staging' }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: frontend
+            context: ./frontend
+          - app: backend
+            context: ./backend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.PROJECT }}-${{ env.APP_ENV }}-${{ matrix.app }}:${{ github.sha }}
+
+      - name: Scan Docker Image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ steps.ecr.outputs.registry }}/${{ env.PROJECT }}-${{ env.APP_ENV }}-${{ matrix.app }}:${{ github.sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+
+  deploy:
+    name: Deploy ${{ matrix.app }}
+    if: github.event_name == 'push'
+    needs: build-and-push
+    runs-on: ubuntu-latest
+
+    environment: ${{ github.ref_name == 'main' && 'prod' || 'staging' }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - frontend
+          - backend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Get Previous Task Definition
+        id: previous
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SERVICE="${PROJECT}-${APP_ENV}-${{ matrix.app }}-service"
+          CLUSTER="${PROJECT}-${APP_ENV}-cluster"
+
+          PREVIOUS=$(aws ecs describe-services \
+            --cluster "$CLUSTER" \
+            --services "$SERVICE" \
+            --query 'services[0].taskDefinition' \
+            --output text)
+
+          if [ -z "$PREVIOUS" ] || [ "$PREVIOUS" = "None" ]; then
+            echo "Could not find previous task definition."
+            exit 1
+          fi
+
+          echo "service=$SERVICE" >> "$GITHUB_OUTPUT"
+          echo "cluster=$CLUSTER" >> "$GITHUB_OUTPUT"
+          echo "previous=$PREVIOUS" >> "$GITHUB_OUTPUT"
+
+          aws ecs describe-task-definition \
+            --task-definition "$PREVIOUS" \
+            --query taskDefinition > task-definition.json
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Render New Task Definition
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: ${{ matrix.app }}
+          image: ${{ steps.ecr.outputs.registry }}/${{ env.PROJECT }}-${{ env.APP_ENV }}-${{ matrix.app }}:${{ github.sha }}
+
+      - name: Deploy to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          service: ${{ steps.previous.outputs.service }}
+          cluster: ${{ steps.previous.outputs.cluster }}
+          wait-for-service-stability: false
+
+      - name: Verify Application Health
+        id: health
+        shell: bash
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          set -euo pipefail
+
+          ALB_DNS=$(aws elbv2 describe-load-balancers \
+            --names "${PROJECT}-${APP_ENV}-alb" \
+            --query 'LoadBalancers[0].DNSName' \
+            --output text)
+
+          if [ "$APP" = "backend" ]; then
+            HEALTH_PATH="/api/health"
+          else
+            HEALTH_PATH="/"
+          fi
+
+          HEALTH_URL="http://${ALB_DNS}${HEALTH_PATH}"
+
+          echo "Checking: $HEALTH_URL"
+
+          for attempt in $(seq 1 30); do
+            if curl -fsS --connect-timeout 3 --max-time 5 "$HEALTH_URL" >/dev/null; then
+              echo "Application health check passed."
+              exit 0
+            fi
+
+            echo "Health check attempt $attempt failed."
+            sleep 5
+          done
+
+          echo "Application failed health verification."
+          exit 1
+
+      - name: Verify ECS Service Stability
+        if: success()
+        run: |
+          aws ecs wait services-stable \
+            --cluster "${PROJECT}-${APP_ENV}-cluster" \
+            --services "${PROJECT}-${APP_ENV}-${{ matrix.app }}-service"
+
+      - name: Roll Back Failed Deployment
+        if: failure() && steps.previous.outputs.previous != ''
+        shell: bash
+        env:
+          PREVIOUS_TASK: ${{ steps.previous.outputs.previous }}
+          SERVICE: ${{ steps.previous.outputs.service }}
+          CLUSTER: ${{ steps.previous.outputs.cluster }}
+        run: |
+          set -euo pipefail
+
+          echo "Deployment failed. Restoring previous task definition."
+
+          aws ecs update-service \
+            --cluster "$CLUSTER" \
+            --service "$SERVICE" \
+            --task-definition "$PREVIOUS_TASK"
+
+          aws ecs wait services-stable \
+            --cluster "$CLUSTER" \
+            --services "$SERVICE"
+
+          echo "Previous task definition restored."
