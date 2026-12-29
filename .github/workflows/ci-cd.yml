@@ -147,7 +147,7 @@ jobs:
             ${{ steps.ecr.outputs.registry }}/${{ env.PROJECT }}-${{ env.APP_ENV }}-${{ matrix.app }}:${{ github.sha }}
 
       - name: Scan Docker Image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@0.35.0
         with:
           image-ref: ${{ steps.ecr.outputs.registry }}/${{ env.PROJECT }}-${{ env.APP_ENV }}-${{ matrix.app }}:${{ github.sha }}
           format: table
