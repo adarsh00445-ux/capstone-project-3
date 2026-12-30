@@ -277,3 +277,5 @@ jobs:
             --services "$SERVICE"
 
           echo "Previous task definition restored."
+
+# OIDC debug enabled
