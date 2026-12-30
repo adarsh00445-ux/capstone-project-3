@@ -1,3 +1,4 @@
+
 resource "aws_lb" "main" {
   name               = "${var.project_name}-${var.environment}-alb"
   internal           = false
@@ -16,7 +17,7 @@ resource "aws_lb" "main" {
 }
 
 resource "aws_lb_target_group" "frontend" {
-  name        = "${var.project_name}-${var.environment}-frontend-tg"
+  name        = "va-${var.environment}-front-tg"
   port        = 80
   protocol    = "HTTP"
   vpc_id      = var.vpc_id
@@ -32,13 +33,13 @@ resource "aws_lb_target_group" "frontend" {
   }
 
   tags = {
-    Name        = "${var.project_name}-${var.environment}-frontend-tg"
+    Name        = "va-${var.environment}-front-tg"
     Environment = var.environment
   }
 }
 
 resource "aws_lb_target_group" "backend" {
-  name        = "${var.project_name}-${var.environment}-backend-tg"
+  name        = "va-${var.environment}-back-tg"
   port        = 5000
   protocol    = "HTTP"
   vpc_id      = var.vpc_id
@@ -54,7 +55,7 @@ resource "aws_lb_target_group" "backend" {
   }
 
   tags = {
-    Name        = "${var.project_name}-${var.environment}-backend-tg"
+    Name        = "va-${var.environment}-back-tg"
     Environment = var.environment
   }
 }
