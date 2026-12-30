@@ -1,5 +1,4 @@
-﻿```yaml
-name: Vehicle Assistance CI/CD
+﻿name: Vehicle Assistance CI/CD
 
 on:
   push:
