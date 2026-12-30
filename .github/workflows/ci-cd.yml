@@ -31,9 +31,9 @@ jobs:
 
     steps:
       - name: Checkout repository
-  uses: actions/checkout@v4
-  with:
-    fetch-depth: 0
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
@@ -66,8 +66,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -101,7 +103,6 @@ jobs:
     needs:
       - terraform-check
       - application-check
-
     runs-on: ubuntu-latest
     environment: ${{ github.ref_name == 'main' && 'prod' || 'staging' }}
 
@@ -213,7 +214,6 @@ jobs:
           wait-for-service-stability: false
 
       - name: Verify Application Health
-        id: health
         shell: bash
         env:
           APP: ${{ matrix.app }}
