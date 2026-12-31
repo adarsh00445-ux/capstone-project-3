@@ -1,5 +1,4 @@
-﻿```yaml
-name: Vehicle Assistance CI/CD
+﻿name: Vehicle Assistance CI/CD
 
 on:
   push:
@@ -316,4 +315,3 @@ jobs:
             --services "$SERVICE"
 
           echo "Previous task definition restored."
-```
