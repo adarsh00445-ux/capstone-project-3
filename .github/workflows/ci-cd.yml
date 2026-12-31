@@ -312,4 +312,5 @@ jobs:
             --services "$SERVICE"
 
           echo "Previous task definition restored."
+          #..
 #.
